@@ -94,15 +94,28 @@ enum SeaArt {
     }
 
     static func glints(_ seed: Int) -> SKTexture {
-        texture(100, 116) { c in
+        func shimmerPoint(_ index: Int) -> CGPoint {
+            let rawX = (index * 37 + seed * 13) % 101
+            let rawY = (index * index * 7 + seed * 31 + index * 13) % 103
+            return CGPoint(x: CGFloat(rawX - 50), y: CGFloat(rawY - 51))
+        }
+        func shimmerLength(_ index: Int) -> CGFloat {
+            return CGFloat((index + seed) % 7 + 2)
+        }
+        func shimmerColor(_ index: Int) -> UIColor {
+            return index % 5 == 0 ? UIColor(rgb: 0x8aefff, alpha: 0.48) : UIColor(rgb: 0x8aefff, alpha: 0.16)
+        }
+        func shimmerWidth(_ index: Int) -> CGFloat {
+            return index % 4 == 0 ? 1.6 : 0.8
+        }
+        return texture(100, 116) { c in
             c.addPath(hexagon(radius: 55))
             c.clip()
-            for i in 0..<28 {
-                let x = CGFloat((i * 37 + seed * 13) % 101) - 50
-                let y = CGFloat((i * i * 7 + seed * 31 + i * 13) % 103) - 51
-                let length = CGFloat((i + seed) % 7 + 2)
-                let color = UIColor(rgb: 0x8aefff, alpha: i % 5 == 0 ? 0.48 : 0.16)
-                line(c, CGPoint(x: x, y: y), CGPoint(x: x + length, y: y - length * 0.2), i % 4 == 0 ? 1.6 : 0.8, color)
+            for index in 0..<28 {
+                let start = shimmerPoint(index)
+                let length = shimmerLength(index)
+                let end = CGPoint(x: start.x + length, y: start.y - length * 0.2)
+                line(c, start, end, shimmerWidth(index), shimmerColor(index))
             }
             c.addPath(hexagon(radius: 55.5))
             c.setLineWidth(1.15)
