@@ -1,0 +1,54 @@
+name: Unsigned IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build fur iOS
+        run: |
+          xcodebuild \
+            -project DrainTheOcean.xcodeproj \
+            -scheme DrainTheOcean \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Unsignierte IPA packen
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/DrainTheOcean.app Payload/
+          zip -qry DrainTheOcean-unsigned.ipa Payload
+          shasum -a 256 DrainTheOcean-unsigned.ipa > DrainTheOcean-unsigned.ipa.sha256
+
+      - name: IPA als Workflow-Artefakt speichern
+        uses: actions/upload-artifact@v4
+        with:
+          name: DrainTheOcean-unsigned-ipa
+          path: |
+            DrainTheOcean-unsigned.ipa
+            DrainTheOcean-unsigned.ipa.sha256
+
+      - name: Unsigned IPA Veroffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: unsigned-latest
+          name: Unsigned IPA
+          body: Automatisch gebaute, unsignierte IPA von Drain the Ocean.
+          files: |
+            DrainTheOcean-unsigned.ipa
+            DrainTheOcean-unsigned.ipa.sha256
+          make_latest: true
